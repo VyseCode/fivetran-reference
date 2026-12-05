@@ -6,12 +6,10 @@ import {
   ArrowDown,
   ArrowRight,
   Bell,
-  Boxes,
   Check,
   ChevronDown,
   ChevronRight,
   CircleHelp,
-  Clock3,
   Database,
   Ellipsis,
   Filter,
@@ -20,7 +18,6 @@ import {
   Layers3,
   LoaderCircle,
   Pause,
-  Pencil,
   Play,
   Plus,
   RefreshCw,
@@ -31,10 +28,8 @@ import {
   Table2,
   Timer,
   Trash2,
-  TrendingUp,
   Workflow,
   X,
-  Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -178,7 +173,10 @@ export function DashboardApp() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void refresh(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
 
   useEffect(() => {
     if (!toast) return;
@@ -186,7 +184,7 @@ export function DashboardApp() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const connectors = data?.connectors ?? [];
+  const connectors = useMemo(() => data?.connectors ?? [], [data]);
   const currentSchemaConnector = connectors.find((connector) => connector.id === schemaConnectorId) ?? connectors[0];
   const filteredConnectors = useMemo(() => connectors.filter((connector) => {
     const matchSearch = `${connector.name} ${connector.source} ${connector.destination}`.toLowerCase().includes(search.toLowerCase());
@@ -382,7 +380,7 @@ export function DashboardApp() {
           {connectorTable(connectors.slice(0, 5))}
         </section>
         <div className="panel">
-          <div className="panel-header"><div><div className="panel-title">Monthly usage</div><div className="panel-subtitle">MAR 1 – MAR 31, 2026</div></div><button className="table-action" aria-label="Usage details" onClick={() => setView("usage")}><Ellipsis size={17} /></button></div>
+          <div className="panel-header"><div><div className="panel-title">Monthly usage</div><div className="panel-subtitle">CURRENT BILLING PERIOD</div></div><button className="table-action" aria-label="Usage details" onClick={() => setView("usage")}><Ellipsis size={17} /></button></div>
           <div className="usage-body"><div className="usage-number">{number(Math.round(totalRows / 1000))}<span> / 120K MAR</span></div><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(96, Math.max(7, totalRows / 1200))}%` }} /></div><div className="usage-labels"><span>0 rows</span><span>120K MAR</span></div><div className="usage-legend"><span className="legend-dot" />Monthly Active Rows <span style={{ color: "#9aa3a9", marginLeft: "auto" }}>Resets in 12 days</span></div></div>
         </div>
       </div>
@@ -413,9 +411,9 @@ export function DashboardApp() {
         </div></div>
         {connectorTable(filteredConnectors)}
       </div>
-      <div className="catalog-heading"><h2>Explore connectors</h2><span style={{ color: "#89949c", fontSize: 11 }}>Choose from 300+ pre-built connectors</span></div>
+      <div className="catalog-heading"><h2>Explore connectors</h2><span style={{ color: "#89949c", fontSize: 11 }}>Popular data sources · local demo catalog</span></div>
       <div className="panel">
-        <div className="panel-header"><div className="toolbar"><label className="search-box"><Search size={14} /><input placeholder="Search 300+ connectors" value={catalogSearch} onChange={(event) => setCatalogSearch(event.target.value)} /></label><span className="latency-chip"><Filter size={12} /> Popular</span></div><span style={{ color: "#88939b", fontSize: 11 }}>{filteredCatalog.length} of 12 shown</span></div>
+        <div className="panel-header"><div className="toolbar"><label className="search-box"><Search size={14} /><input placeholder="Search demo connectors" value={catalogSearch} onChange={(event) => setCatalogSearch(event.target.value)} /></label><span className="latency-chip"><Filter size={12} /> Popular</span></div><span style={{ color: "#88939b", fontSize: 11 }}>{filteredCatalog.length} of {connectorCatalog.length} shown</span></div>
         <div style={{ padding: "0 16px 17px" }}><div className="catalog-grid">{filteredCatalog.map((item) => <button className="catalog-card" key={item.name} onClick={() => openWizard(item.name)}>
           <SourceIcon source={item.name} large /><span className="catalog-meta"><span className="connector-name">{item.name}</span><span className="catalog-category">{item.category} · {item.tables} tables</span></span><span className="catalog-plus"><Plus size={14} /></span>
         </button>)}</div></div>
@@ -451,8 +449,8 @@ export function DashboardApp() {
           {currentSchemaConnector && <span className="latency-chip"><Database size={12} /> {currentSchemaConnector.destination}</span>}
         </div></div>
         {!currentSchemaConnector ? <EmptyState title="No connector selected" text="Create a connector to inspect its demo schema." /> : <>
-          <div style={{ alignItems: "center", borderBottom: "1px solid #eef0f1", display: "flex", gap: 12, padding: "13px 17px" }}>
-            <SourceIcon source={currentSchemaConnector.source} large /><div style={{ flex: 1 }}><div className="connector-name">{currentSchemaConnector.source.toLowerCase()}_records</div><div className="connector-type">{currentSchemaConnector.name} · {currentSchemaConnector.schema.length} columns · schema v1.{Math.max(0, currentSchemaConnector.schema.length - sourceStyle(currentSchemaConnector.source).tables % 5)}</div></div>
+            <div style={{ alignItems: "center", borderBottom: "1px solid #eef0f1", display: "flex", gap: 12, padding: "13px 17px" }}>
+            <SourceIcon source={currentSchemaConnector.source} large /><div style={{ flex: 1 }}><div className="connector-name">{currentSchemaConnector.source.toLowerCase()}_records</div><div className="connector-type">{currentSchemaConnector.name} · {currentSchemaConnector.schema.length} columns · schema v{currentSchemaConnector.schemaVersion}</div></div>
             <span className="latency-chip"><Table2 size={12} /> {number(currentSchemaConnector.rowCount)} rows</span><StatusChip status={currentSchemaConnector.status} />
           </div>
           <div className="table-wrap"><table className="schema-table">
@@ -493,7 +491,7 @@ export function DashboardApp() {
       </div>
       <div className="section-grid">
         <section className="panel">
-          <div className="panel-header"><div><div className="panel-title">Monthly active rows</div><div className="panel-subtitle">Synthetic usage trend · last 14 days</div></div><span className="latency-chip">MAR 2026</span></div>
+          <div className="panel-header"><div><div className="panel-title">Monthly active rows</div><div className="panel-subtitle">Synthetic usage trend · last 14 days</div></div><span className="latency-chip">THIS MONTH</span></div>
           <div style={{ alignItems: "end", borderBottom: "1px solid #edf0f1", display: "flex", gap: 9, height: 190, margin: "8px 18px 0", paddingBottom: 0 }}>{bars.map((height, index) => <div key={index} title={`${height * 105} rows`} style={{ alignItems: "end", background: "#eef5f3", borderRadius: "4px 4px 0 0", display: "flex", flex: 1, height: "100%" }}><div style={{ background: index === bars.length - 1 ? "#00a88f" : "#7bc9bb", borderRadius: "4px 4px 0 0", height: `${height}%`, width: "100%" }} /></div>)}</div>
           <div style={{ color: "#929da4", display: "flex", fontSize: 10, justifyContent: "space-between", padding: "9px 18px 15px" }}><span>Mar 1</span><span>Mar 7</span><span>Mar 14</span><span>Today</span></div>
         </section>
@@ -528,9 +526,9 @@ export function DashboardApp() {
       <div className="brand"><span className="brand-mark">f</span><span className="brand-name">Fivetran</span></div>
       <button className="workspace-switch" onClick={() => showToast("Demo workspace · local only")}><span className="workspace-icon">AC</span><span className="workspace-label">Acme Analytics</span><ChevronDown size={14} color="#849098" /></button>
       <div className="nav-caption">Workspace</div>
-      {(["overview", "connectors", "destinations"] as View[]).map((item) => <button key={item} className={`nav-link${view === item ? " active" : ""}`} onClick={() => { setView(item); setSearch(""); }}>{viewIcon(item)}{viewLabels[item]}{item === "connectors" && <span className="nav-badge">{connectors.length}</span>}</button>)}
+      {(["overview", "connectors", "destinations"] as View[]).map((item) => <button key={item} className={`nav-link${view === item ? " active" : ""}`} onClick={() => { setView(item); setSearch(""); setStatusFilter("all"); setSourceFilter("all"); }}>{viewIcon(item)}{viewLabels[item]}{item === "connectors" && <span className="nav-badge">{connectors.length}</span>}</button>)}
       <div className="nav-caption" style={{ marginTop: 20 }}>Monitor</div>
-      {(["schema", "history", "usage"] as View[]).map((item) => <button key={item} className={`nav-link${view === item ? " active" : ""}`} onClick={() => { setView(item); setSearch(""); }}>{viewIcon(item)}{viewLabels[item]}{item === "history" && <span className="nav-badge">{allRuns.length}</span>}</button>)}
+      {(["schema", "history", "usage"] as View[]).map((item) => <button key={item} className={`nav-link${view === item ? " active" : ""}`} onClick={() => { setView(item); setSearch(""); setStatusFilter("all"); setSourceFilter("all"); }}>{viewIcon(item)}{viewLabels[item]}{item === "history" && <span className="nav-badge">{allRuns.length}</span>}</button>)}
       <div className="sidebar-bottom">
         <button className="nav-link" onClick={() => showToast("Help center is not connected in this local demo.")}><CircleHelp size={15} />Help center</button>
         <div className="profile-row"><span className="avatar">AC</span><span className="profile-meta"><strong>Alex Chen</strong>Workspace admin</span><Ellipsis size={17} color="#829098" /></div>

@@ -58,7 +58,11 @@ export async function createConnector(input: ConnectorInput & { fixtureTarget?: 
 export async function updateConnector(id: string, update: Record<string, unknown>) {
   if (!mongoose.isValidObjectId(id)) throw new ServiceError("Connector not found.", 404);
   if (typeof update.destination === "string") ensureDestination(update.destination);
-  const connector = await Connector.findByIdAndUpdate(id, { $set: update }, { new: true, runValidators: true });
+  const changes = { ...update };
+  if (typeof update.schedule === "string" && Object.hasOwn(scheduleMinutes, update.schedule)) {
+    changes.nextSyncAt = nextSyncDate(update.schedule as ConnectorInput["schedule"]);
+  }
+  const connector = await Connector.findByIdAndUpdate(id, { $set: changes }, { returnDocument: "after", runValidators: true });
   if (!connector) throw new ServiceError("Connector not found.", 404);
   return toConnectorRecord(connector.toObject());
 }

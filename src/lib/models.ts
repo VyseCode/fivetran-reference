@@ -60,12 +60,6 @@ const SchemaChangeSchema = new Schema(
   { timestamps: true },
 );
 
-export const Connector =
-  (mongoose.models.Connector as mongoose.Model<any>) ??
-  mongoose.model("Connector", ConnectorSchema);
-export const SyncRun =
-  (mongoose.models.SyncRun as mongoose.Model<any>) ??
-  mongoose.model("SyncRun", SyncRunSchema);
-export const SchemaChange =
-  (mongoose.models.SchemaChange as mongoose.Model<any>) ??
-  mongoose.model("SchemaChange", SchemaChangeSchema);
+export const Connector = mongoose.models.Connector ?? mongoose.model("Connector", ConnectorSchema);
+export const SyncRun = mongoose.models.SyncRun ?? mongoose.model("SyncRun", SyncRunSchema);
+export const SchemaChange = mongoose.models.SchemaChange ?? mongoose.model("SchemaChange", SchemaChangeSchema);

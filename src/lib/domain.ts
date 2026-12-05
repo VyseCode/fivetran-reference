@@ -17,6 +17,7 @@ export type ConnectorInput = z.infer<typeof ConnectorInputSchema>;
 export type ConnectorRecord = ConnectorInput & {
   id: string;
   schema: SchemaColumn[];
+  schemaVersion: number;
   rowCount: number;
   lastSyncAt: string | null;
   nextSyncAt: string | null;
@@ -119,6 +120,7 @@ export function toConnectorRecord(doc: Record<string, unknown>): ConnectorRecord
     schedule: (doc.schedule as ConnectorInput["schedule"]) ?? "hourly",
     status: (doc.status as ConnectorInput["status"]) ?? "active",
     schema: (doc.schema as SchemaColumn[]) ?? [],
+    schemaVersion: Number(doc.schemaVersion ?? 1),
     rowCount: Number(doc.rowCount ?? 0),
     lastSyncAt: doc.lastSyncAt ? new Date(String(doc.lastSyncAt)).toISOString() : null,
     nextSyncAt: doc.nextSyncAt ? new Date(String(doc.nextSyncAt)).toISOString() : null,
