@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { nextSyncDate, ServiceError } from "@/lib/services/connectors";
 import { Connector, SchemaChange, SyncRun } from "@/lib/models";
 import { toRunRecord, type SchemaColumn } from "@/lib/domain";
+import { changedFixtureRows, mergedFixtureRowCount } from "@/lib/simulation";
 
 type SyncOptions = {
   mode?: "incremental" | "full";
@@ -45,9 +46,7 @@ export async function runSync(id: string, options: SyncOptions = {}) {
     return { run: toRunRecord(run.toObject()), connector: connector.toObject(), schemaChanges: [] };
   }
 
-  const rowsSynced = mode === "full"
-    ? targetRows
-    : Math.max(12, Math.min(targetRows, Math.round(targetRows * 0.036)));
+  const rowsSynced = changedFixtureRows(mode, targetRows);
   logs.push(
     mode === "full"
       ? `Rebuilt local destination preview from ${targetRows.toLocaleString()} fixed fixture rows.`
@@ -97,7 +96,7 @@ export async function runSync(id: string, options: SyncOptions = {}) {
   }
   connector.status = "active";
   connector.syncMode = mode;
-  connector.rowCount = targetRows;
+  connector.rowCount = mergedFixtureRowCount(connector.rowCount, targetRows);
   connector.lastSyncAt = startedAt;
   connector.nextSyncAt = nextSyncDate(connector.schedule, startedAt);
   await connector.save();

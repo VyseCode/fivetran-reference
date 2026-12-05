@@ -7,6 +7,7 @@ import {
   type ConnectorInput,
 } from "@/lib/domain";
 import { Connector, SchemaChange, SyncRun } from "@/lib/models";
+import { fixtureTargetForSource } from "@/lib/simulation";
 
 const scheduleMinutes: Record<ConnectorInput["schedule"], number> = {
   "5 minutes": 5,
@@ -44,7 +45,7 @@ export async function createConnector(input: ConnectorInput & { fixtureTarget?: 
   const connector = await Connector.create({
     ...input,
     schema: schemaForSource(input.source),
-    fixtureTarget: input.fixtureTarget ?? 2500 + input.source.length * 319,
+    fixtureTarget: input.fixtureTarget ?? fixtureTargetForSource(input.source),
     rowCount: 0,
     schemaVersion: 1,
     lastSyncAt: null,
